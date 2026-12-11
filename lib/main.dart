@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/gestures.dart'
@@ -113,7 +115,7 @@ class _FroggyAppState extends State<FroggyApp> with WidgetsBindingObserver {
             SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
             SingleActivator(LogicalKeyboardKey.gameButtonA): ActivateIntent(),
           },
-          child: child!,
+          child: _ForceLandscape(child: child!),
         );
         if (_isTv) {
           result = MediaQuery(
@@ -144,7 +146,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static const _kRotateHintDismissed = 'rotate_hint_dismissed';
 
+  /// How long the on-screen buttons stay up after the last touch or key.
+  static const _controlsTimeout = Duration(seconds: 5);
+
   final _updates = UpdateService();
+  bool _controlsVisible = true;
+  bool _tapOnlyRevealed = false;
+  Timer? _hideTimer;
   bool _locationWarningDismissed = false;
   bool? _rotateHintDismissed;
 
@@ -153,6 +161,26 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
     if (kIsWeb) _loadRotateHint();
+    _showControls();
+  }
+
+  /// Shows the buttons and (re)starts the timer that fades them out.
+  void _showControls() {
+    _hideTimer?.cancel();
+    _hideTimer = Timer(_controlsTimeout, () {
+      if (mounted) setState(() => _controlsVisible = false);
+    });
+    if (!_controlsVisible) setState(() => _controlsVisible = true);
+  }
+
+  /// A tap on the picture while the buttons are hidden only brings them back;
+  /// once they are visible, a tap moves on to the next scene as before.
+  void _onPictureTap() {
+    if (_tapOnlyRevealed) {
+      _tapOnlyRevealed = false;
+      return;
+    }
+    widget.weather.cycleScene();
   }
 
   Future<void> _loadRotateHint() async {
@@ -176,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _hideTimer?.cancel();
     _updates.dispose();
     super.dispose();
   }
@@ -289,6 +318,7 @@ class _HomeScreenState extends State<HomeScreen> {
         k == LogicalKeyboardKey.arrowDown;
     if (!isSelect && !isScene && !isLocation) return KeyEventResult.ignored;
     if (event is KeyDownEvent) {
+      _showControls();
       if (isSelect) {
         _openSettings(context);
       } else if (isScene) {
@@ -329,6 +359,8 @@ class _HomeScreenState extends State<HomeScreen> {
               (MediaQuery.sizeOf(context).height * 0.06).clamp(16.0, 32.0);
           return Listener(
             onPointerDown: (e) {
+              _tapOnlyRevealed = !_controlsVisible;
+              _showControls();
               if (browse) {
                 if (e.buttons & kBackMouseButton != 0) {
                   weather.stepScene(forward: false);
@@ -348,7 +380,7 @@ class _HomeScreenState extends State<HomeScreen> {
             fit: StackFit.expand,
             children: [
               GestureDetector(
-                onTap: weather.cycleScene,
+                onTap: _onPictureTap,
                 onDoubleTap: browse ? null : weather.refresh,
                 onLongPress: () => _openSettings(context),
                 onHorizontalDragEnd: swipe == LocationSwipe.horizontal
@@ -372,7 +404,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 SafeArea(
                   child: Align(
                     alignment: Alignment.bottomRight,
-                    child: Padding(
+                    child: IgnorePointer(
+                      ignoring: !_controlsVisible,
+                      child: AnimatedOpacity(
+                        opacity: _controlsVisible ? 1 : 0,
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOut,
+                        child: Padding(
                       padding: kIsWeb
                           ? EdgeInsets.only(
                               right: overlayPad, bottom: overlayPad)
@@ -406,6 +444,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             onPressed: () => _openSettings(context),
                           ),
                         ],
+                      ),
+                    ),
                       ),
                     ),
                   ),
@@ -490,6 +530,36 @@ class ScreensaverScreen extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Shows the app in landscape even when Android hands it a portrait window,
+/// as it can on tablets and other large screens. The content is turned a
+/// quarter turn, the way a landscape-locked app looks on a portrait screen.
+class _ForceLandscape extends StatelessWidget {
+  const _ForceLandscape({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return child;
+    }
+    final mq = MediaQuery.of(context);
+    if (mq.size.height <= mq.size.width) return child;
+    return RotatedBox(
+      quarterTurns: 1,
+      child: MediaQuery(
+        data: mq.copyWith(
+          size: Size(mq.size.height, mq.size.width),
+          padding: EdgeInsets.zero,
+          viewPadding: EdgeInsets.zero,
+          viewInsets: EdgeInsets.zero,
+        ),
+        child: child,
       ),
     );
   }

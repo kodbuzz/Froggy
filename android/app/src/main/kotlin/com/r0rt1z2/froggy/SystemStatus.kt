@@ -3,15 +3,11 @@ package com.r0rt1z2.froggy
 import android.app.UiModeManager
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.AudioManager
-import android.media.MediaMetadata
-import android.media.session.MediaSessionManager
-import android.media.session.PlaybackState
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
@@ -87,28 +83,9 @@ object SystemStatus {
         }
         out["musicActive"] = musicActive
 
-        var musicTitle = ""
-        try {
-            val msm = context.getSystemService(Context.MEDIA_SESSION_SERVICE)
-                    as MediaSessionManager
-            val comp = ComponentName(context, FroggyNotificationListener::class.java)
-            val sessions = msm.getActiveSessions(comp)
-            var fallback = ""
-            for (c in sessions) {
-                val md = c.metadata ?: continue
-                val title = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: ""
-                if (title.isEmpty()) continue
-                val artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
-                val label = if (artist.isNotEmpty()) "$title — $artist" else title
-                if (c.playbackState?.state == PlaybackState.STATE_PLAYING) {
-                    musicTitle = label
-                    break
-                }
-                if (fallback.isEmpty()) fallback = label
-            }
-            if (musicTitle.isEmpty()) musicTitle = fallback
-        } catch (_: Exception) {
-        }
+        // The track title needed a notification listener, which makes Play
+        // Protect block sideloaded installs, so this fork leaves it out.
+        val musicTitle = ""
         out["musicTitle"] = musicTitle
 
         return out

@@ -26,6 +26,13 @@
             android:name="io.flutter.embedding.android.EnableImpeller"
             android:value="false" />
 
+        <!-- Keep the landscape lock on tablets and other large screens
+             (Android 16 ignores it there by default for apps targeting
+             API 36). The app also rotates itself if it ends up portrait. -->
+        <property
+            android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+            android:value="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -67,16 +74,6 @@
             <meta-data
                 android:name="android.service.dream"
                 android:resource="@xml/froggy_dream"/>
-        </service>
-
-        <service
-            android:name=".FroggyNotificationListener"
-            android:exported="false"
-            android:label="Froggy"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService"/>
-            </intent-filter>
         </service>
 
         <provider

@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 
 import '../models/settings.dart';
 import '../services/geocoding_service.dart';
-import '../services/system_status_service.dart';
 import '../services/update_service.dart';
 import '../services/web_launch.dart';
 import '../services/window_service.dart';
@@ -347,15 +346,6 @@ class _Controls extends StatelessWidget {
                 value: s.showMusic,
                 onChanged: settings.setShowMusic,
               ),
-              if (s.showMusic)
-                SwitchListTile(
-                  title: const Text('Show music title'),
-                  subtitle: const Text('Track name (needs notification access)'),
-                  value: s.showMusicTitle,
-                  onChanged: settings.setShowMusicTitle,
-                ),
-              if (s.showMusic && s.showMusicTitle)
-                const _NotificationAccessTile(),
             ],
             const Divider(),
             _sectionTitle(context, 'Kiosk mode'),
@@ -738,57 +728,6 @@ class _AboutSectionState extends State<_AboutSection> {
           onTap: () => _open(UpdateService.repoUrl),
         ),
       ],
-    );
-  }
-}
-
-class _NotificationAccessTile extends StatefulWidget {
-  const _NotificationAccessTile();
-
-  @override
-  State<_NotificationAccessTile> createState() =>
-      _NotificationAccessTileState();
-}
-
-class _NotificationAccessTileState extends State<_NotificationAccessTile>
-    with WidgetsBindingObserver {
-  final _service = SystemStatusService();
-  bool _granted = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _check();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _check();
-  }
-
-  Future<void> _check() async {
-    final g = await _service.hasNotificationAccess();
-    if (mounted) setState(() => _granted = g);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_granted) return const SizedBox.shrink();
-    return ListTile(
-      leading: const Icon(Icons.notifications_off_outlined),
-      title: const Text('Notification access'),
-      subtitle: const Text('Needed to read the track title'),
-      trailing: TextButton(
-        onPressed: _service.openNotificationAccess,
-        child: const Text('Grant'),
-      ),
     );
   }
 }
