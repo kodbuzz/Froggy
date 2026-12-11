@@ -258,6 +258,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onSwipe(double velocity, {required bool forwardWhenNegative}) {
     if (velocity.abs() < 200) return;
+    if (widget.weather.browseMode) {
+      widget.weather.stepScene(
+        forward: forwardWhenNegative ? velocity < 0 : velocity > 0,
+      );
+      return;
+    }
     widget.weather.cycleLocation(
       forward: forwardWhenNegative ? velocity < 0 : velocity > 0,
     );
@@ -286,7 +292,10 @@ class _HomeScreenState extends State<HomeScreen> {
       if (isSelect) {
         _openSettings(context);
       } else if (isScene) {
-        widget.weather.cycleScene();
+        widget.weather
+            .stepScene(forward: k == LogicalKeyboardKey.arrowRight);
+      } else if (widget.weather.browseMode) {
+        // Up / down have nothing to do while browsing.
       } else if (widget.weather.canCycleLocations) {
         widget.weather.cycleLocation(forward: k == LogicalKeyboardKey.arrowDown);
       } else {
@@ -310,13 +319,24 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context, _) {
           if (!weather.ready) return const SplashScreen();
           final kiosk = settings.settings.kioskMode;
-          final swipe = weather.canCycleLocations
-              ? settings.settings.locationSwipe
-              : LocationSwipe.off;
+          final browse = weather.browseMode;
+          final swipe = browse
+              ? LocationSwipe.horizontal
+              : (weather.canCycleLocations
+                  ? settings.settings.locationSwipe
+                  : LocationSwipe.off);
           final overlayPad =
               (MediaQuery.sizeOf(context).height * 0.06).clamp(16.0, 32.0);
           return Listener(
             onPointerDown: (e) {
+              if (browse) {
+                if (e.buttons & kBackMouseButton != 0) {
+                  weather.stepScene(forward: false);
+                } else if (e.buttons & kForwardMouseButton != 0) {
+                  weather.stepScene(forward: true);
+                }
+                return;
+              }
               if (!weather.canCycleLocations) return;
               if (e.buttons & kBackMouseButton != 0) {
                 weather.cycleLocation(forward: false);
@@ -329,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               GestureDetector(
                 onTap: weather.cycleScene,
-                onDoubleTap: weather.refresh,
+                onDoubleTap: browse ? null : weather.refresh,
                 onLongPress: () => _openSettings(context),
                 onHorizontalDragEnd: swipe == LocationSwipe.horizontal
                     ? (d) => _onSwipe(d.primaryVelocity ?? 0,
@@ -357,14 +377,35 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? EdgeInsets.only(
                               right: overlayPad, bottom: overlayPad)
                           : const EdgeInsets.all(8),
-                      child: IconButton(
-                        padding: kIsWeb ? EdgeInsets.zero : null,
-                        constraints: kIsWeb ? const BoxConstraints() : null,
-                        icon: const Icon(Icons.settings),
-                        color: Colors.white,
-                        iconSize: 28,
-                        tooltip: 'Settings',
-                        onPressed: () => _openSettings(context),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (browse) ...[
+                            _SceneButton(
+                              icon: Icons.arrow_back,
+                              tooltip: 'Previous scene',
+                              onPressed: () =>
+                                  weather.stepScene(forward: false),
+                            ),
+                            const SizedBox(width: 10),
+                            _SceneButton(
+                              icon: Icons.arrow_forward,
+                              tooltip: 'Next scene',
+                              onPressed: () => weather.stepScene(),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          IconButton(
+                            padding: kIsWeb ? EdgeInsets.zero : null,
+                            constraints:
+                                kIsWeb ? const BoxConstraints() : null,
+                            icon: const Icon(Icons.settings),
+                            color: Colors.white,
+                            iconSize: 28,
+                            tooltip: 'Settings',
+                            onPressed: () => _openSettings(context),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -405,6 +446,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _isMobilePortrait(context))
                 _RotateHint(onDismiss: _dismissRotateHint),
               if (!kiosk &&
+                  !browse &&
                   settings.settings.showLocationArrows &&
                   weather.canCycleLocations)
                 _LocationArrows(
@@ -448,6 +490,38 @@ class ScreensaverScreen extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Round button for stepping through scenes in browse mode, sized for small
+/// fingers.
+class _SceneButton extends StatelessWidget {
+  const _SceneButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 56,
+      height: 56,
+      child: IconButton.filled(
+        icon: Icon(icon),
+        iconSize: 28,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.black.withValues(alpha: 0.35),
+          foregroundColor: Colors.white,
+        ),
       ),
     );
   }

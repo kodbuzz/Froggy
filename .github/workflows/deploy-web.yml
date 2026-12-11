@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   build:
+    # Only the upstream repository publishes weather.r0rt1z2.com.
+    if: github.repository == 'R0rt1z2/Froggy'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

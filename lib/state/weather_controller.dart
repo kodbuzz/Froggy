@@ -49,6 +49,9 @@ class WeatherController extends ChangeNotifier {
   Timer? _sceneTimer;
   Timer? _locationTimer;
   int _sceneIndex = 0;
+  int _browseIndex = 0;
+  List<SceneAssets>? _browseList;
+  bool _lastBrowse = false;
   String _lastLocationKey = 'auto';
   String _lastIntervals = '';
   bool _started = false;
@@ -64,16 +67,20 @@ class WeatherController extends ChangeNotifier {
   bool _locationDenied = false;
   bool _usingApproximateLocation = false;
 
-  WeatherData? get weather => _data;
+  /// True when the user browses scenes by hand instead of following the
+  /// weather.
+  bool get browseMode => _settings?.settings.browseMode ?? false;
+
+  WeatherData? get weather => browseMode ? null : _data;
   SceneAssets? get scene => _scene;
   String? get error => _error;
 
   bool get ready => _catalog != null && _scene != null;
 
-  String? get locationName => _locationName;
-  bool get loading => _loading;
+  String? get locationName => browseMode ? null : _locationName;
+  bool get loading => !browseMode && _loading;
 
-  bool get locationDenied => _locationDenied;
+  bool get locationDenied => !browseMode && _locationDenied;
   bool get usingApproximateLocation => _usingApproximateLocation;
   List<String> get scenes => _catalog?.scenes ?? const [];
 
@@ -84,6 +91,7 @@ class WeatherController extends ChangeNotifier {
     _apply();
 
     _started = true;
+    _lastBrowse = browseMode;
     _lastLocationKey = _settings?.settings.locationKey ?? 'auto';
     _lastIntervals = _intervalsKey();
     _startTimers();
@@ -93,7 +101,8 @@ class WeatherController extends ChangeNotifier {
   String _intervalsKey() {
     final s = _settings?.settings;
     return '${s?.refreshMinutes}:${s?.rotateMinutes}:'
-        '${s?.locationRotation.name}:${s?.locationRotateMinutes}';
+        '${s?.locationRotation.name}:${s?.locationRotateMinutes}:'
+        '${s?.browseMode}';
   }
 
   void setActive(bool active) {
@@ -106,12 +115,14 @@ class WeatherController extends ChangeNotifier {
     }
     _startTimers();
     _apply();
-    if (_data?.isStale ?? true) refresh();
+    if (!browseMode && (_data?.isStale ?? true)) refresh();
   }
 
   void _startTimers() {
     _stopTimers();
     if (!_active) return;
+    // Browse mode: the scene only changes when the user asks for it.
+    if (browseMode) return;
     _tick = Timer.periodic(const Duration(minutes: 1), (_) => _apply());
     final rm = _settings?.settings.refreshMinutes ?? refreshInterval.inMinutes;
     final refreshDur = rm > 0 ? Duration(minutes: rm) : refreshInterval;
@@ -150,6 +161,10 @@ class WeatherController extends ChangeNotifier {
 
   Future<void> refresh() async {
     _catalog ??= await AssetCatalog.load();
+    if (browseMode) {
+      _apply();
+      return;
+    }
     _loading = true;
     _publish();
     try {
@@ -195,7 +210,15 @@ class WeatherController extends ChangeNotifier {
     final key = _settings?.settings.locationKey ?? 'auto';
     final changed = key != _lastLocationKey;
     _lastLocationKey = key;
-    if (_started && changed) refresh();
+    final browse = browseMode;
+    final browseChanged = browse != _lastBrowse;
+    _lastBrowse = browse;
+    if (_started && browseChanged) {
+      _apply();
+      if (!browse) refresh();
+    } else if (_started && changed) {
+      refresh();
+    }
 
     final iv = _intervalsKey();
     if (_started && iv != _lastIntervals) {
@@ -211,15 +234,45 @@ class WeatherController extends ChangeNotifier {
     _settings?.cycleLocation(forward: forward);
   }
 
-  void cycleScene() {
+  void cycleScene() => stepScene();
+
+  /// Moves to the next (or previous) scene. In browse mode this walks through
+  /// every scene, time of day and weather combination; otherwise it only
+  /// changes the scenery and keeps following the weather.
+  void stepScene({bool forward = true}) {
+    final step = forward ? 1 : -1;
+    if (browseMode) {
+      final list = _browseCombinations();
+      if (list.isEmpty) return;
+      _browseIndex = (_browseIndex + step) % list.length;
+      _apply();
+      return;
+    }
     if (scenes.isEmpty) return;
-    _sceneIndex = (_sceneIndex + 1) % scenes.length;
+    _sceneIndex = (_sceneIndex + step) % scenes.length;
     _apply();
+  }
+
+  List<SceneAssets> _browseCombinations() {
+    final catalog = _catalog;
+    if (catalog == null) return const [];
+    return _browseList ??= catalog.allCombinations();
   }
 
   void _apply() {
     final catalog = _catalog;
     if (catalog == null || catalog.scenes.isEmpty) return;
+
+    if (browseMode) {
+      final list = _browseCombinations();
+      if (list.isEmpty) return;
+      final next = list[_browseIndex % list.length];
+      if (_scene?.background != next.background || _scene?.frog != next.frog) {
+        _scene = next;
+      }
+      _publish();
+      return;
+    }
 
     final dayPart = _data?.dayPart ?? dayPartFor(DateTime.now(), null, null);
     final condition = _data?.condition ?? WeatherCondition.sunny;
@@ -238,6 +291,7 @@ class WeatherController extends ChangeNotifier {
   }
 
   List<Object?> _snapshot() => [
+        browseMode,
         _scene?.background,
         _scene?.frog,
         _loading,

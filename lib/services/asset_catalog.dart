@@ -95,6 +95,36 @@ class AssetCatalog {
     );
   }
 
+  /// Every scene, time of day and weather combination, in a stable order
+  /// (scene, then time of day, then weather). Combinations whose files are
+  /// missing fall back the same way as [resolve], and repeats are dropped.
+  List<SceneAssets> allCombinations() {
+    const dayParts = [
+      DayPart.morning,
+      DayPart.day,
+      DayPart.sunset,
+      DayPart.night,
+    ];
+    const conditions = [
+      WeatherCondition.sunny,
+      WeatherCondition.cloudy,
+      WeatherCondition.hazy,
+      WeatherCondition.rainy,
+      WeatherCondition.snowy,
+    ];
+    final seen = <String>{};
+    final out = <SceneAssets>[];
+    for (final scene in scenes) {
+      for (final tod in dayParts) {
+        for (final cond in conditions) {
+          final a = resolve(scene: scene, dayPart: tod, condition: cond);
+          if (seen.add('${a.background}|${a.frog}')) out.add(a);
+        }
+      }
+    }
+    return out;
+  }
+
   SceneAssets resolve({
     required String scene,
     required DayPart dayPart,

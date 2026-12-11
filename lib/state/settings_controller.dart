@@ -76,6 +76,9 @@ class SettingsController extends ChangeNotifier {
   Future<void> setKioskMode(bool v) =>
       _update(_settings.copyWith(kioskMode: v));
 
+  Future<void> setBrowseMode(bool v) =>
+      _update(_settings.copyWith(browseMode: v));
+
   Future<void> resetToDefaults() {
     final keep = _settings;
     return _update(Settings(

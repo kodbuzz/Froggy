@@ -75,6 +75,11 @@ class Settings {
   final bool showMusic;
   final bool kioskMode;
 
+  /// Free scene browsing (the original Froggy behaviour): step through every
+  /// scene, time of day and weather combination by hand, with no weather
+  /// lookups and no automatic scene changes.
+  final bool browseMode;
+
   const Settings({
     this.unit = TempUnit.celsius,
     this.hourFormat = ClockFormat.h24,
@@ -104,6 +109,7 @@ class Settings {
     this.showBluetooth = true,
     this.showMusic = true,
     this.kioskMode = false,
+    this.browseMode = true,
   });
 
   double dimAt(double nightFactor, DateTime localTime) {
@@ -203,6 +209,7 @@ class Settings {
     bool? showBluetooth,
     bool? showMusic,
     bool? kioskMode,
+    bool? browseMode,
   }) {
     return Settings(
       unit: unit ?? this.unit,
@@ -237,6 +244,7 @@ class Settings {
       showBluetooth: showBluetooth ?? this.showBluetooth,
       showMusic: showMusic ?? this.showMusic,
       kioskMode: kioskMode ?? this.kioskMode,
+      browseMode: browseMode ?? this.browseMode,
     );
   }
 
@@ -269,6 +277,7 @@ class Settings {
         'showBluetooth': showBluetooth,
         'showMusic': showMusic,
         'kioskMode': kioskMode,
+        'browseMode': browseMode,
       };
 
   static Settings fromJson(Map<String, dynamic> j) => Settings(
@@ -308,6 +317,7 @@ class Settings {
         showBluetooth: (j['showBluetooth'] as bool?) ?? true,
         showMusic: (j['showMusic'] as bool?) ?? true,
         kioskMode: (j['kioskMode'] as bool?) ?? false,
+        browseMode: (j['browseMode'] as bool?) ?? true,
       );
 
   static T _enumByName<T extends Enum>(

@@ -27,10 +27,10 @@ class UpdateService {
   final http.Client _client;
 
   static const _api =
-      'https://api.github.com/repos/R0rt1z2/Froggy/releases/latest';
+      'https://api.github.com/repos/kodbuzz/froggy/releases/latest';
   static const releasesUrl =
-      'https://github.com/R0rt1z2/Froggy/releases/latest';
-  static const repoUrl = 'https://github.com/R0rt1z2/Froggy';
+      'https://github.com/kodbuzz/froggy/releases/latest';
+  static const repoUrl = 'https://github.com/kodbuzz/froggy';
 
   Future<UpdateInfo?> check(String currentVersion) async {
     try {

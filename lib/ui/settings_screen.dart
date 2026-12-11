@@ -150,6 +150,15 @@ class _Controls extends StatelessWidget {
           scrollCacheExtent:
               isTv ? const ScrollCacheExtent.viewport(6) : null,
           children: [
+            SwitchListTile(
+              title: const Text('Browse mode'),
+              subtitle: const Text(
+                  'Step through every scene with the arrow buttons. '
+                  'Turn off to follow the local weather instead.'),
+              value: s.browseMode,
+              onChanged: settings.setBrowseMode,
+            ),
+            const Divider(),
             LayoutBuilder(
               builder: (context, c) {
                 final units = _unitsBlock(context, s);
@@ -725,7 +734,7 @@ class _AboutSectionState extends State<_AboutSection> {
         ListTile(
           leading: const Icon(Icons.code),
           title: const Text('Source code'),
-          subtitle: const Text('github.com/R0rt1z2/Froggy'),
+          subtitle: const Text('github.com/kodbuzz/froggy (fork of R0rt1z2/Froggy)'),
           onTap: () => _open(UpdateService.repoUrl),
         ),
       ],
