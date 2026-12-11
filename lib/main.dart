@@ -173,13 +173,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!_controlsVisible) setState(() => _controlsVisible = true);
   }
 
-  /// A tap on the picture while the buttons are hidden only brings them back;
-  /// once they are visible, a tap moves on to the next scene as before.
+  /// In browse mode a tap on the picture only brings the buttons back; scenes
+  /// change with the buttons, a swipe or the remote. Outside browse mode a tap
+  /// changes the scenery once the buttons are visible, as upstream does.
   void _onPictureTap() {
-    if (_tapOnlyRevealed) {
-      _tapOnlyRevealed = false;
-      return;
-    }
+    final revealOnly = _tapOnlyRevealed;
+    _tapOnlyRevealed = false;
+    if (revealOnly || widget.weather.browseMode) return;
     widget.weather.cycleScene();
   }
 
