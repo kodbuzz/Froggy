@@ -51,6 +51,7 @@ class WeatherController extends ChangeNotifier {
   int _sceneIndex = 0;
   int _browseIndex = 0;
   List<SceneAssets>? _browseList;
+  bool? _browseListMasked;
   bool _lastBrowse = false;
   String _lastLocationKey = 'auto';
   String _lastIntervals = '';
@@ -213,6 +214,7 @@ class WeatherController extends ChangeNotifier {
     final browse = browseMode;
     final browseChanged = browse != _lastBrowse;
     _lastBrowse = browse;
+    if (_started && browse) _apply();
     if (_started && browseChanged) {
       _apply();
       if (!browse) refresh();
@@ -256,7 +258,19 @@ class WeatherController extends ChangeNotifier {
   List<SceneAssets> _browseCombinations() {
     final catalog = _catalog;
     if (catalog == null) return const [];
-    return _browseList ??= catalog.allCombinations();
+    final masked = _settings?.settings.showMaskedFrogs ?? true;
+    if (_browseList == null || _browseListMasked != masked) {
+      final current = _scene;
+      _browseList = catalog.allCombinations(includeMasked: masked);
+      _browseListMasked = masked;
+      // Stay on the same scene when it is still in the list.
+      final i = current == null
+          ? -1
+          : _browseList!.indexWhere((a) =>
+              a.background == current.background && a.frog == current.frog);
+      _browseIndex = i >= 0 ? i : 0;
+    }
+    return _browseList!;
   }
 
   void _apply() {

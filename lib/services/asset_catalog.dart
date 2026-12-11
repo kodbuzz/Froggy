@@ -95,10 +95,38 @@ class AssetCatalog {
     );
   }
 
+  /// Frog animations in which the frog wears a face mask: all the hazy ones,
+  /// plus two cloudy ones that reuse the masked frog.
+  static const maskedFrogs = <String>{
+    'assets/fields_day_hazy_frog.flr',
+    'assets/fields_morning_hazy_frog.flr',
+    'assets/fields_night_hazy_frog.flr',
+    'assets/fields_sunset_hazy_frog.flr',
+    'assets/hill_day_hazy_frog.flr',
+    'assets/hill_morning_hazy_frog.flr',
+    'assets/hill_night_hazy_frog.flr',
+    'assets/hill_sunset_cloudy_frog.flr',
+    'assets/hill_sunset_hazy_frog.flr',
+    'assets/mushroom_day_hazy_frog.flr',
+    'assets/mushroom_morning_hazy_frog.flr',
+    'assets/mushroom_night_cloudy_frog.flr',
+    'assets/mushroom_night_hazy_frog.flr',
+    'assets/mushroom_sunset_hazy_frog.flr',
+  };
+
+  /// Frog animations made for the mushroom scene but shipped under another
+  /// scene's name, so their foreground does not line up with the background.
+  static const misplacedFrogs = <String>{
+    'assets/fields_day_snowy_frog.flr',
+    'assets/fields_night_rainy_frog.flr',
+    'assets/hill_day_snowy_frog.flr',
+  };
+
   /// Every scene, time of day and weather combination, in a stable order
   /// (scene, then time of day, then weather). Combinations whose files are
-  /// missing fall back the same way as [resolve], and repeats are dropped.
-  List<SceneAssets> allCombinations() {
+  /// missing fall back the same way as [resolve], and repeats are dropped,
+  /// as are the misplaced frogs and, unless [includeMasked], the masked ones.
+  List<SceneAssets> allCombinations({bool includeMasked = true}) {
     const dayParts = [
       DayPart.morning,
       DayPart.day,
@@ -118,6 +146,8 @@ class AssetCatalog {
       for (final tod in dayParts) {
         for (final cond in conditions) {
           final a = resolve(scene: scene, dayPart: tod, condition: cond);
+          if (misplacedFrogs.contains(a.frog)) continue;
+          if (!includeMasked && maskedFrogs.contains(a.frog)) continue;
           if (seen.add('${a.background}|${a.frog}')) out.add(a);
         }
       }

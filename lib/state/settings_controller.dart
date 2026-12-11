@@ -79,6 +79,9 @@ class SettingsController extends ChangeNotifier {
   Future<void> setBrowseMode(bool v) =>
       _update(_settings.copyWith(browseMode: v));
 
+  Future<void> setShowMaskedFrogs(bool v) =>
+      _update(_settings.copyWith(showMaskedFrogs: v));
+
   Future<void> resetToDefaults() {
     final keep = _settings;
     return _update(Settings(

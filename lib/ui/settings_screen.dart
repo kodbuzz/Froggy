@@ -157,6 +157,14 @@ class _Controls extends StatelessWidget {
               value: s.browseMode,
               onChanged: settings.setBrowseMode,
             ),
+            if (s.browseMode)
+              SwitchListTile(
+                title: const Text('Masked frog scenes'),
+                subtitle: const Text(
+                    'Include the scenes where the frog wears a face mask'),
+                value: s.showMaskedFrogs,
+                onChanged: settings.setShowMaskedFrogs,
+              ),
             const Divider(),
             LayoutBuilder(
               builder: (context, c) {
